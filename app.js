@@ -15,7 +15,7 @@ const trDate=k=>{const d=parseK(k);return pad(d.getDate())+'.'+pad(d.getMonth()+
 const DOW=['PAZ','PZT','SAL','ÇAR','PER','CUM','CMT'];
 const KOR='#FF4A1C',INK='#F2F0EA',MUT='#8A909A',DIM='#555B65',LN='#2A2E35',COLD='#7FB2C2';
 const APP_URL='https://yeethubcode.github.io/esik/';
-const VERSION='2.0.3';
+const VERSION='2.0.4';
 const fmt=n=>(Math.round(n*10)/10).toString().replace('.',',');
 
 /* ---------- sabitler ---------- */
@@ -562,7 +562,12 @@ document.addEventListener('change',async e=>{if(e.target.id!=='foto')return;cons
 
 /* ---------- açılış ---------- */
 async function boot(){
- if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+ if('serviceWorker' in navigator){
+  // Yeni sürüm yayınlanınca uygulama her açılışta bunu fark eder ve kendini bir kez yeniler.
+  const hadCtrl=!!navigator.serviceWorker.controller;let yenilendi=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtrl&&!yenilendi){yenilendi=true;location.reload()}});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{reg.update().catch(()=>{});
+   document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{})}
  try{const c=await IDB.get('cfg');if(c)CFG=Object.assign(CFG,c);SHA=await IDB.get('meta:sha')||{};DIRTY=await IDB.get('meta:dirty')||{};
   const all=await IDB.all();for(const[id,v]of Object.entries(all)){if(id.startsWith('meta:')||id==='cfg')continue;if(id.startsWith('f-')){if(v&&v.k<addDays(today(),-90))IDB.del(id);continue}applyDoc(id,v)}}
  catch(e){note('Telefon hafızası açılamadı: '+(e&&e.message||e))}
