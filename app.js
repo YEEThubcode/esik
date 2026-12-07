@@ -15,7 +15,7 @@ const trDate=k=>{const d=parseK(k);return pad(d.getDate())+'.'+pad(d.getMonth()+
 const DOW=['PAZ','PZT','SAL','ÇAR','PER','CUM','CMT'];
 const KOR='#FF4A1C',INK='#F2F0EA',MUT='#8A909A',DIM='#555B65',LN='#2A2E35',COLD='#7FB2C2';
 const APP_URL='https://yeethubcode.github.io/esik/';
-const VERSION='2.0';
+const VERSION='2.0.2';
 const fmt=n=>(Math.round(n*10)/10).toString().replace('.',',');
 
 /* ---------- sabitler ---------- */
@@ -97,12 +97,20 @@ function note(t){$('#note').innerHTML=t?`<div class="offl">${esc(t)}</div>`:''}
 function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2600)}
 
 /* ---------- ses ---------- */
-let ac;const A=()=>ac||(ac=new (window.AudioContext||window.webkitAudioContext)());
+// iPhone'un sessiz düğmesi açıkken de ses çıksın: ses oturumunu "oynatma" türüne al (iOS 17+).
+// Daha eski iOS'ta sessiz bir medya parçası çalarak aynı oturuma geçilir.
+let ac,sessizMedya;
+function sesOturumu(){try{if(navigator.audioSession){if(navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';return}}catch(e){}
+ try{if(!sessizMedya){sessizMedya=new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAAAA');sessizMedya.loop=true;sessizMedya.setAttribute('playsinline','')}
+  if(sessizMedya.paused)sessizMedya.play().catch(()=>{})}catch(e){}}
+const A=()=>{sesOturumu();return ac||(ac=new (window.AudioContext||window.webkitAudioContext)())};
+['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,()=>{sesOturumu();try{if(ac&&ac.state!=='running')ac.resume()}catch(e){}},{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(document.hidden){try{sessizMedya&&sessizMedya.pause()}catch(e){}}else sesOturumu()});
 function tone(f,t0,dur,{type='sine',vol=.2,to=null}={}){const c=A(),o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,c.currentTime+t0);if(to)o.frequency.exponentialRampToValueAtTime(to,c.currentTime+t0+dur);g.gain.setValueAtTime(0,c.currentTime+t0);g.gain.linearRampToValueAtTime(vol,c.currentTime+t0+.01);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+t0+dur);o.connect(g).connect(c.destination);o.start(c.currentTime+t0);o.stop(c.currentTime+t0+dur+.05)}
 function noise(t0,dur,vol=.15,hp=2000){const c=A(),n=Math.floor(c.sampleRate*dur),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const s=c.createBufferSource();s.buffer=b;const f=c.createBiquadFilter();f.type='highpass';f.frequency.value=hp;const g=c.createGain();g.gain.value=vol;s.connect(f).connect(g).connect(c.destination);s.start(c.currentTime+t0)}
 const SFX={xp(){tone(1318.5,0,.18,{vol:.16});tone(1975.5,.08,.25,{vol:.12})},muhur(){tone(196,0,.35,{type:'triangle',vol:.28});tone(784,0,.5,{vol:.08});noise(0,.08,.12,3000)},rutbe(){[261.6,329.6,392,523.3].forEach((f,i)=>tone(f,i*.12,1.6-i*.1,{type:'triangle',vol:.14}));noise(.55,.25,.22,1500);[1046.5,1568,2093].forEach((f,i)=>tone(f,.7+i*.09,1.4,{vol:.06}))},golge(){tone(140,0,.38,{vol:.3,to:90})},tik(){noise(0,.04,.35,1200);tone(900,0,.05,{type:'square',vol:.03})}};
 function play(k){if(P&&P.ses&&P.ses.efekt===false)return;try{if(A().state==='suspended')A().resume();SFX[k]()}catch(e){}}
-function say(t){return new Promise(ok=>{try{if(!window.speechSynthesis)return ok();const u=new SpeechSynthesisUtterance(t);u.lang='tr-TR';u.rate=.95;u.pitch=.9;const v=speechSynthesis.getVoices().find(x=>x.lang&&x.lang.toLowerCase().startsWith('tr'));if(v)u.voice=v;u.onend=ok;u.onerror=ok;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){ok()}})}
+function say(t){return new Promise(ok=>{try{sesOturumu();if(!window.speechSynthesis)return ok();const u=new SpeechSynthesisUtterance(t);u.lang='tr-TR';u.rate=.95;u.pitch=.9;const v=speechSynthesis.getVoices().find(x=>x.lang&&x.lang.toLowerCase().startsWith('tr'));if(v)u.voice=v;u.onend=ok;u.onerror=ok;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){ok()}})}
 async function speak(t){if(!P||!P.ses||!P.ses.mihenk)return;await say(t)}
 
 /* ---------- puanlar ---------- */
@@ -381,7 +389,7 @@ R.ayarlar=()=>{const s=P.ses||{};const pushOn=P.bildirim&&P.bildirim.acik;const 
  <p class="mono mut" style="font-size:11px;margin-top:6px;line-height:1.5">Anahtarlar sadece bu telefonda saklanır, hiçbir yere gönderilmez (GitHub anahtarı sadece GitHub'a, Gemini anahtarı sadece Google'a gider).</p>`+
  `<div class="lbl mt2">Bildirimler</div><ul class="set"><li><span>${pushOn?'Açık':'Kapalı'}<span class="s">09:45 Şafak · 18:00 Pınar ve öğün · ${kap} Kapanış</span></span><button class="btn ${pushOn?'':'k'}" data-act="push">${pushOn?'Yenile':'Aç'}</button></li>${pushOn?`<li data-act="pushtest" style="cursor:pointer"><span>Deneme bildirimi</span><span class="kor">→</span></li>`:''}</ul>`+
  `<div class="lbl mt2">Ritim</div><ul class="set"><li><span>Gün dönümü<span class="s">Gece yarısından sonrası önceki güne yazılır</span></span><span class="mono">05:00</span></li><li><span>Yatış · kalkış hedefi<span class="s">Aşama ${C.stage?ROMAN[C.stage-1]:'Başlangıç'} · ${C.streak}/5 gün</span></span><span class="mono">${STAGES[C.stage][0]} · ${STAGES[C.stage][1]}</span></li><li><span>Başlangıç tarihi</span><span class="mono">${trDate(P.baslangic)}</span></li></ul>`+
- `<div class="lbl mt2">Ses</div><ul class="set"><li><span>Ses efektleri</span><button class="tg ${s.efekt!==false?'on':''}" data-act="ses:efekt" aria-label="Ses efektleri"></button></li><li><span>Mihenk'in sesi<span class="s">Rütbe, haftalık hüküm ve tahlil anlarında · telefonun Türkçe sesi</span></span><button class="tg ${s.mihenk?'on':''}" data-act="ses:mihenk" aria-label="Mihenk'in sesi"></button></li></ul>`+
+ `<div class="lbl mt2">Ses</div><ul class="set"><li><span>Ses efektleri</span><button class="tg ${s.efekt!==false?'on':''}" data-act="ses:efekt" aria-label="Ses efektleri"></button></li><li><span>Mihenk'in sesi<span class="s">Rütbe, haftalık hüküm ve tahlil anlarında · telefonun Türkçe sesi</span></span><button class="tg ${s.mihenk?'on':''}" data-act="ses:mihenk" aria-label="Mihenk'in sesi"></button></li><li data-act="sestest" style="cursor:pointer"><span>Sesi dene<span class="s">Sessiz modda da çalmalı</span></span><span class="kor">→</span></li></ul>`+
  `<div class="lbl mt2">Veri</div><ul class="set"><li><span>Öğün fotoğrafları<span class="s">Sadece bu telefonda · 90 günden eskisi silinir</span></span><span class="mono">90 gün</span></li><li><span>Notion özeti<span class="s">Ayrı "Sağlık" sayfası · tahlil sayıları gitmez</span></span><span class="mono">PAZ AKŞAM</span></li><li data-act="export" style="cursor:pointer"><span>Verini kopyala (JSON)</span><span class="kor">→</span></li><li data-act="onboard" style="cursor:pointer"><span>İlk açılışı yeniden gör</span><span class="kor">→</span></li></ul>`+
  `<p class="mono mut" style="font-size:11px;margin-top:14px">EŞİK ${VERSION} · bir tıbbi takip aracı değildir. Yorum ve tedavi hekimindir.</p>`};
 function kapanisSaati(){const m=toMin(STAGES[C?C.stage:0][0])-45;return pad(Math.floor(m/60)%24)+':'+pad(m%60)}
@@ -476,6 +484,7 @@ async function act(a,el){const k=today(),d=day(k);d.gorev=d.gorev||{};const[c,x,
  case'cfgkaydet':{const r=($('#c_repo').value||'').trim(),g=($('#c_gh').value||'').trim(),m=($('#c_gm').value||'').trim();if(r)CFG.repo=r;if(g)CFG.gh=g;if(m)CFG.gemini=m;await IDB.set('cfg',CFG);toast('Kaydedildi');if(CFG.gh){const ch=await pull();await flush();if(ch)recompute()}render()}break;
  case'sync':{setSync('Eşitleniyor…');const ch=await pull();await flush();if(ch)recompute();render()}break;
  case'push':await enablePush();break;
+ case'sestest':{play('muhur');setTimeout(()=>say('Mihenk burada. Ses sessiz modda da çalışıyor.'),900)}break;
  case'pushtest':{try{const reg=await navigator.serviceWorker.ready;await reg.showNotification('EŞİK',{body:'Deneme: bildirimler çalışıyor.',icon:'img/uygulama-ikonu-192.png'})}catch(e){toast('Gösterilemedi')}}break;
  case'sefer':d.sefer=!d.sefer;commit(k,d.sefer?'muhur':null);break;
  case'hz':{P.hazirlik=P.hazirlik||{};const hk=L.randevu+x;P.hazirlik[hk]=!P.hazirlik[hk];d.hzList=d.hzList||[];const i=d.hzList.indexOf(hk);if(P.hazirlik[hk]&&i<0)d.hzList.push(hk);if(!P.hazirlik[hk]&&i>=0)d.hzList.splice(i,1);saveP();commit(k,P.hazirlik[hk]?'muhur':null)}break;
@@ -518,10 +527,17 @@ const PROMPT=`Sen EŞİK uygulamasının sesi MİHENK'sin: kısa, ağırbaşlı,
 Görünmeyen yağ, şeker ya da içeriği uydurma. Kola gibi içeceklerin şekerli mi şekersiz mi olduğu belli değilse soru alanında sor. Yemek yoksa kalemler boş olsun. Türkçe yaz.`;
 const blob64=bl=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(bl)});
 async function gemini(blob){const body={contents:[{parts:[{text:PROMPT},{inline_data:{mime_type:'image/jpeg',data:await blob64(blob)}}]}],generationConfig:{responseMimeType:'application/json',temperature:.2}};
- for(const m of [CFG.model||'gemini-flash-latest','gemini-2.5-flash','gemini-2.0-flash']){let r;try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':CFG.gemini},body:JSON.stringify(body)})}catch(e){throw new Error('İnternet yok; hızlı etiketle kaydet')}
-  if(r.status===404)continue;if(r.status===429)throw new Error('Ücretsiz kota doldu; biraz sonra dene ya da hızlı etiketle kaydet');
-  if(!r.ok){const t=await r.text();throw new Error(/API key|API_KEY/i.test(t)?'Gemini anahtarı geçersiz':'Gemini hatası '+r.status)}
-  const jj=await r.json();const txt=(jj.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');try{return JSON.parse(txt.replace(/^[^{]*/,'').replace(/[^}]*$/,''))}catch(e){throw new Error('Mihenk yanıtı okunamadı')}}
+ const bekle=ms=>new Promise(r=>setTimeout(r,ms));let son='';
+ for(const m of [...new Set([CFG.model||'gemini-flash-latest','gemini-2.5-flash','gemini-2.5-flash-lite','gemini-2.0-flash'])]){
+  for(let deneme=0;deneme<2;deneme++){let r;
+   try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':CFG.gemini},body:JSON.stringify(body)})}catch(e){throw new Error('İnternet yok; hızlı etiketle kaydet')}
+   if(r.status===404){son='yok';break}
+   if(r.status===429){son='kota';break}
+   if(r.status===500||r.status===502||r.status===503||r.status===504){son='yogun';if(deneme===0){await bekle(1800);continue}break}
+   if(!r.ok){const t=await r.text();throw new Error(/API key|API_KEY|PERMISSION/i.test(t)?"Gemini anahtarı geçersiz; Ayarlar'dan kontrol et":'Gemini hatası '+r.status)}
+   const jj=await r.json();const txt=(jj.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');try{return JSON.parse(txt.replace(/^[^{]*/,'').replace(/[^}]*$/,''))}catch(e){throw new Error('Mihenk yanıtı okunamadı; tekrar dene')}}}
+ if(son==='kota')throw new Error('Ücretsiz kota doldu; biraz sonra dene ya da hızlı etiketle kaydet');
+ if(son==='yogun')throw new Error('Gemini şu an yoğun; birkaç dakika sonra dene ya da hızlı etiketle kaydet');
  throw new Error('Gemini modeli bulunamadı')}
 document.addEventListener('change',async e=>{if(e.target.id!=='foto')return;const f=e.target.files&&e.target.files[0];if(!f)return;
  window._busy=true;render();const t0=performance.now();

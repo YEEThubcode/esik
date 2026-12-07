@@ -1,5 +1,5 @@
 /* EŞİK service worker: çevrimdışı çalışma ve bildirimler */
-const V="esik-2.0.1";
+const V="esik-2.0.2";
 const SHELL=['./','index.html','app.js','kas.js','manifest.webmanifest','img/uygulama-ikonu-180.png','img/uygulama-ikonu-192.png','img/uygulama-ikonu-512.png','img/evre-1.jpg','img/evre-2.jpg','img/evre-3.jpg','img/evre-4.jpg','img/evre-5.jpg','img/rutbe-1.svg','img/rutbe-2.svg','img/rutbe-3.svg','img/rutbe-4.svg','img/rutbe-5.svg','img/rutbe-6.svg','img/rutbe-7.svg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
