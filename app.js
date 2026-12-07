@@ -15,7 +15,7 @@ const trDate=k=>{const d=parseK(k);return pad(d.getDate())+'.'+pad(d.getMonth()+
 const DOW=['PAZ','PZT','SAL','ÇAR','PER','CUM','CMT'];
 const KOR='#FF4A1C',INK='#F2F0EA',MUT='#8A909A',DIM='#555B65',LN='#2A2E35',COLD='#7FB2C2';
 const APP_URL='https://yeethubcode.github.io/esik/';
-const VERSION='2.0.2';
+const VERSION='2.0.3';
 const fmt=n=>(Math.round(n*10)/10).toString().replace('.',',');
 
 /* ---------- sabitler ---------- */
@@ -527,18 +527,27 @@ const PROMPT=`Sen EŞİK uygulamasının sesi MİHENK'sin: kısa, ağırbaşlı,
 Görünmeyen yağ, şeker ya da içeriği uydurma. Kola gibi içeceklerin şekerli mi şekersiz mi olduğu belli değilse soru alanında sor. Yemek yoksa kalemler boş olsun. Türkçe yaz.`;
 const blob64=bl=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(bl)});
 async function gemini(blob){const body={contents:[{parts:[{text:PROMPT},{inline_data:{mime_type:'image/jpeg',data:await blob64(blob)}}]}],generationConfig:{responseMimeType:'application/json',temperature:.2}};
- const bekle=ms=>new Promise(r=>setTimeout(r,ms));let son='';
- for(const m of [...new Set([CFG.model||'gemini-flash-latest','gemini-2.5-flash','gemini-2.5-flash-lite','gemini-2.0-flash'])]){
-  for(let deneme=0;deneme<2;deneme++){let r;
-   try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':CFG.gemini},body:JSON.stringify(body)})}catch(e){throw new Error('İnternet yok; hızlı etiketle kaydet')}
-   if(r.status===404){son='yok';break}
-   if(r.status===429){son='kota';break}
-   if(r.status===500||r.status===502||r.status===503||r.status===504){son='yogun';if(deneme===0){await bekle(1800);continue}break}
+ const bekle=ms=>new Promise(r=>setTimeout(r,ms));const durum=new Set();const H={'Content-Type':'application/json','x-goog-api-key':CFG.gemini};
+ const dene=async m=>{for(let deneme=0;deneme<2;deneme++){let r;
+   try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',headers:H,body:JSON.stringify(body)})}catch(e){throw new Error('İnternet yok; hızlı etiketle kaydet')}
+   if(r.status===404){durum.add('yok');return null}
+   if(r.status===429){durum.add('kota');return null}
+   if(r.status>=500){durum.add('yogun');if(deneme===0){await bekle(1800);continue}return null}
    if(!r.ok){const t=await r.text();throw new Error(/API key|API_KEY|PERMISSION/i.test(t)?"Gemini anahtarı geçersiz; Ayarlar'dan kontrol et":'Gemini hatası '+r.status)}
-   const jj=await r.json();const txt=(jj.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');try{return JSON.parse(txt.replace(/^[^{]*/,'').replace(/[^}]*$/,''))}catch(e){throw new Error('Mihenk yanıtı okunamadı; tekrar dene')}}}
- if(son==='kota')throw new Error('Ücretsiz kota doldu; biraz sonra dene ya da hızlı etiketle kaydet');
- if(son==='yogun')throw new Error('Gemini şu an yoğun; birkaç dakika sonra dene ya da hızlı etiketle kaydet');
- throw new Error('Gemini modeli bulunamadı')}
+   const jj=await r.json();const txt=(jj.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
+   try{const out=JSON.parse(txt.replace(/^[^{]*/,'').replace(/[^}]*$/,''));if(CFG.model!==m){CFG.model=m;IDB.set('cfg',CFG)}return out}catch(e){throw new Error('Mihenk yanıtı okunamadı; tekrar dene')}}return null};
+ const denendi=new Set();
+ for(const m of [CFG.model,'gemini-flash-latest','gemini-flash-lite-latest','gemini-2.5-flash','gemini-2.5-flash-lite'].filter(Boolean)){if(denendi.has(m))continue;denendi.add(m);const o=await dene(m);if(o)return o}
+ // Model adları değişmiş olabilir: anahtarın erişebildiği modelleri Google'dan sor, en yeni "flash"ı seç.
+ try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':CFG.gemini}});
+  if(r.ok){const j=await r.json();const ad=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes('generateContent')).map(x=>String(x.name||'').replace(/^models\//,''))
+    .filter(n=>/flash/i.test(n)&&!/(image|tts|audio|live|embed|thinking|preview-tts)/i.test(n)&&!denendi.has(n));
+   const puan=n=>{const v=n.match(/gemini-(\d+(?:\.\d+)?)/);return (v?parseFloat(v[1]):0)*10-(/lite/.test(n)?1:0)-(/preview|exp/.test(n)?.5:0)};
+   ad.sort((x,y)=>puan(y)-puan(x));
+   for(const m of ad.slice(0,4)){denendi.add(m);const o=await dene(m);if(o)return o}}}catch(e){}
+ if(durum.has('yogun'))throw new Error('Gemini şu an yoğun; birkaç dakika sonra dene ya da hızlı etiketle kaydet');
+ if(durum.has('kota'))throw new Error('Ücretsiz kota doldu; biraz sonra dene ya da hızlı etiketle kaydet');
+ throw new Error('Gemini anahtarın uygun bir modele ulaşamadı; Ayarlar → Gemini anahtarını yeniden yapıştır')}
 document.addEventListener('change',async e=>{if(e.target.id!=='foto')return;const f=e.target.files&&e.target.files[0];if(!f)return;
  window._busy=true;render();const t0=performance.now();
  try{const bmp=await decode(f);const big=await resize(bmp,1024,'image/jpeg',.78),small=await resize(bmp,400,'image/webp',.6);
