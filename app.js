@@ -15,7 +15,6 @@ const trDate=k=>{const d=parseK(k);return pad(d.getDate())+'.'+pad(d.getMonth()+
 const DOW=['PAZ','PZT','SAL','ÇAR','PER','CUM','CMT'];
 const KOR='#FF4A1C',INK='#F2F0EA',MUT='#8A909A',DIM='#555B65',LN='#2A2E35',COLD='#7FB2C2';
 const APP_URL='https://yeethubcode.github.io/esik/';
-const VAPID='BMLhmpScGU3IEvqZPr4Y3CKI-JHXG6RWuYnYoPW1BaPG946P16BNQL9mV3N8hgQWyOeSQUAxi-XboZ4_lFT_o0g';
 const VERSION='2.0';
 const fmt=n=>(Math.round(n*10)/10).toString().replace('.',',');
 
@@ -391,8 +390,13 @@ async function enablePush(){const st=window.navigator.standalone===true||matchMe
  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!window.Notification){toast(st?'Bu cihaz bildirim desteklemiyor':'Önce Ana Ekrana ekle, oradan aç');return}
  if(!CFG.gh){toast('Önce GitHub bağlantısını kaydet');return}
  const perm=await Notification.requestPermission();if(perm!=='granted'){toast('Bildirim izni verilmedi');return}
- const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(VAPID)});
- const ok=await pushFile('push/abonelik.json',sub.toJSON(),'push-abonelik');if(!ok){toast('Abonelik kaydedilemedi: '+syncText());return}
+ const reg=await navigator.serviceWorker.ready;
+ // Bildirim anahtarı bu telefonda üretilir; sadece senin özel deponda saklanır.
+ if(!CFG.vapid){const kp=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);const raw=new Uint8Array(await crypto.subtle.exportKey('raw',kp.publicKey));const jwk=await crypto.subtle.exportKey('jwk',kp.privateKey);
+  CFG.vapid={public:btoa(String.fromCharCode(...raw)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),private:jwk.d};await IDB.set('cfg',CFG)}
+ let sub=await reg.pushManager.getSubscription();if(sub){const k=sub.options&&sub.options.applicationServerKey;const kb=k?btoa(String.fromCharCode(...new Uint8Array(k))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''):'';if(kb!==CFG.vapid.public){await sub.unsubscribe();sub=null}}
+ if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(CFG.vapid.public)});
+ const ok=await pushFile('push/abonelik.json',{abonelik:sub.toJSON(),vapid:CFG.vapid},'push-abonelik');if(!ok){toast('Abonelik kaydedilemedi: '+syncText());return}
  P.bildirim={acik:true,zaman:hm()};saveP();await pushAyar(true);toast('Bildirimler açık');render()}
 async function pushAyar(force){if(!CFG.gh||!P||!P.bildirim||!P.bildirim.acik)return;const a={sabah:'09:45',aksam:'18:00',kapanis:kapanisSaati(),url:APP_URL};const key=JSON.stringify(a);if(!force&&P.bildirimAyar===key)return;if(await pushFile('push/ayar.json',a,'push-ayar')){P.bildirimAyar=key;saveP()}}
 
