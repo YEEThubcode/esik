@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0C0D10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="EŞİK">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>EŞİK</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/uygulama-ikonu-180.png">
+<link rel="icon" href="img/uygulama-ikonu-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: kurgu masası + demirci ocağı; soğuk, kesin, tek bir kor
+   IDEA: telemetri paneli — gün bir zaman çizelgesi, XP bir cetvel, kayıp bir çentik, ödül bir mühür
+   PICTURE: karakter evreleri, vektör kas haritası, mühürler
+   COLOUR and TYPE: kömür + kemik + tek kor (#FF4A1C), su/uyku için soğuk mavi; Archivo + JetBrains Mono
+   LAYOUT: tek sütun telefon uygulaması, alt menü, numaralı satırlar */
+:root{color-scheme:dark;--k0:#0C0D10;--k1:#131519;--k2:#1B1E23;--ln:#2A2E35;--ln2:#373C45;--ink:#F2F0EA;--mut:#8A909A;--dim:#555B65;--kor:#FF4A1C;--kor2:#FF8A5C;--kor3:#7A2A16;--cold:#7FB2C2;--F:Archivo,"Arial Narrow",system-ui,sans-serif;--M:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0;margin:0}
+html,body{background:var(--k0);color:var(--ink)}
+body{font:400 15px/1.45 var(--F);overflow-x:clip;-webkit-tap-highlight-color:transparent;padding:env(safe-area-inset-top) 0 0}
+button{font:inherit;color:inherit}
+input,select,textarea{font:16px var(--M);color:var(--ink);background:var(--k1);border:1px solid var(--ln2);padding:10px;border-radius:0;width:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{max-width:480px;margin:0 auto;min-height:100vh;position:relative;padding:0 18px calc(96px + env(safe-area-inset-bottom))}
+.therm{position:sticky;top:0;height:3px;display:flex;gap:2px;margin:0 -18px;z-index:4;background:var(--k0)}
+.therm i{flex:1;background:var(--kor);opacity:.22}.therm i.on{opacity:1;animation:fl 2.6s ease-in-out infinite}@keyframes fl{50%{opacity:.75}}
+.hd{display:flex;align-items:baseline;justify-content:space-between;padding:14px 2px 10px;border-bottom:1px solid var(--ln);gap:10px}
+.wm{font:900 17px var(--F);font-stretch:70%;letter-spacing:.14em;text-transform:uppercase}
+.code{font:500 11px var(--M);color:var(--mut);letter-spacing:.06em;white-space:nowrap}.code b{color:var(--kor);font-weight:500}
+.back{appearance:none;background:none;border:0;color:var(--mut);font:500 12px var(--M);padding:6px 0;cursor:pointer}
+.lbl{font:500 10.5px var(--M);color:var(--mut);letter-spacing:.08em;text-transform:uppercase}
+.big{font:800 76px/.88 var(--F);font-stretch:64%;letter-spacing:-.01em}
+.big small{font:600 20px var(--F);font-stretch:80%;color:var(--mut);letter-spacing:0;margin-left:4px}
+.h2{font:800 30px/1 var(--F);font-stretch:66%;text-transform:uppercase}
+.h3{font:700 16px/1.2 var(--F);font-stretch:92%}
+.mono{font-family:var(--M)}.mut{color:var(--mut)}.kor{color:var(--kor)}.cold{color:var(--cold)}.dim{color:var(--dim)}
+.row{display:flex;align-items:center;gap:10px}.sp{flex:1}.mt{margin-top:14px}.mt2{margin-top:22px}
+.modes{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--ln);margin:12px 0}
+.modes button{appearance:none;background:none;border:0;border-left:1px solid var(--ln);color:var(--mut);font:700 13px var(--F);font-stretch:80%;letter-spacing:.1em;padding:0 4px;min-height:44px;cursor:pointer;text-transform:uppercase}
+.modes button:first-child{border-left:0}.modes button.on{background:var(--kor);color:var(--k0)}
+.rit{list-style:none;padding:0;border-top:1px solid var(--ln)}
+.rit li{display:grid;grid-template-columns:34px minmax(0,1fr) auto 24px;align-items:center;gap:8px;padding:11px 0;border-bottom:1px solid var(--ln);position:relative;cursor:pointer;min-height:56px}
+.rit .n{font:500 12px var(--M);color:var(--dim)}
+.rit .t{font:700 15.5px/1.15 var(--F);font-stretch:90%}
+.rit .s{font-size:12.5px;color:var(--mut);margin-top:2px}
+.rit .x{font:500 11.5px var(--M);color:var(--kor2);white-space:nowrap;text-align:right}
+.box{width:20px;height:20px;border:1.5px solid var(--ln2);position:relative}
+.rit li.done .t{color:var(--mut)}.rit li.done .box{background:var(--ink);border-color:var(--ink)}
+.rit li.done .box::after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid var(--k0);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.rit li.lock{opacity:.45;cursor:default}
+.rit li.hl{box-shadow:inset 2px 0 0 var(--kor)}
+.stp{position:absolute;right:40px;top:50%;width:64px;height:64px;margin-top:-32px;pointer-events:none}
+.tag{font:500 10px var(--M);border:1px solid var(--ln2);color:var(--mut);padding:1px 5px;letter-spacing:.06em;white-space:nowrap}.tag.k{border-color:var(--kor3);color:var(--kor2)}
+.mini{height:4px;background:var(--k2);margin-top:6px;position:relative}.mini i{position:absolute;left:0;top:0;bottom:0;background:var(--cold)}
+.mh{font:400 12.5px/1.55 var(--M);padding:10px 0 0;margin-top:12px;border-top:1px dashed var(--ln2)}.mh b{color:var(--kor);font-weight:700;margin-right:6px}
+.btn{appearance:none;border:1px solid var(--ln2);background:var(--k1);color:var(--ink);font:700 13px var(--F);font-stretch:85%;letter-spacing:.1em;text-transform:uppercase;padding:0 14px;min-height:46px;cursor:pointer}
+.btn.k{background:var(--kor);border-color:var(--kor);color:var(--k0)}.btn.w{width:100%}.btn[disabled]{opacity:.4;cursor:default}
+.btn:focus-visible,.modes button:focus-visible,.rit li:focus-visible,.chip:focus-visible{outline:2px solid var(--kor2);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{appearance:none;font:600 13px var(--F);font-stretch:90%;border:1px solid var(--ln2);padding:0 11px;min-height:38px;color:var(--mut);cursor:pointer;background:none}
+.chip.on{border-color:var(--ink);color:var(--ink);background:var(--k2)}.chip.k{border-color:var(--kor);color:var(--kor2)}
+.seg{display:flex;gap:2px}.seg i{flex:1;height:8px;background:var(--k2)}.seg i.on{background:var(--kor)}.seg i.h{background:var(--kor3)}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;font-size:14px;align-items:center}
+.kv>span:nth-child(even){font:500 13px var(--M);text-align:right;white-space:nowrap}
+.cells{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--ln)}.cells>div{padding:10px;border-left:1px solid var(--ln)}.cells>div:first-child{border-left:0}
+.card{border:1px solid var(--ln);padding:12px;margin-top:12px}.card.k{border-color:var(--kor)}
+.tab{position:fixed;left:0;right:0;bottom:0;background:rgba(12,13,16,.97);border-top:1px solid var(--ln);display:grid;grid-template-columns:repeat(5,1fr);padding:10px 8px calc(10px + env(safe-area-inset-bottom));z-index:6;max-width:480px;margin:0 auto}
+.tab button{appearance:none;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:4px;font:600 10.5px var(--F);font-stretch:85%;letter-spacing:.08em;color:var(--dim);text-transform:uppercase;position:relative;cursor:pointer;min-height:44px}
+.tab button.on{color:var(--ink)}.tab button.on::before{content:"";position:absolute;top:-11px;left:28%;right:28%;height:2px;background:var(--kor)}
+.tab svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--k0);font:700 13px var(--F);letter-spacing:.06em;padding:12px 16px;z-index:20;max-width:90vw;text-align:center}
+.banner{border:1px solid var(--ln2);padding:10px 12px;margin-top:12px;font:400 12.5px/1.5 var(--M)}
+.banner b{color:var(--kor)}
+.ov{position:fixed;inset:0;background:#000;z-index:30;overflow:hidden}
+.fig{position:relative}
+.stepper{display:grid;grid-template-columns:64px 1fr 64px;border:1px solid var(--ln);align-items:center;text-align:center}
+.stepper button{appearance:none;border:0;background:none;color:var(--ink);font-size:24px;min-height:58px;cursor:pointer}
+.stepper button:first-child{border-right:1px solid var(--ln)}.stepper button:last-child{border-left:1px solid var(--ln)}
+.tg{appearance:none;width:42px;height:24px;border:1.5px solid var(--ln2);position:relative;cursor:pointer;background:none;padding:0;flex:none}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:15px;height:15px;background:var(--dim);transition:transform .12s}.tg.on{border-color:var(--kor)}.tg.on::after{background:var(--kor);transform:translateX(18px)}
+.set{list-style:none;padding:0}.set li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--ln);font-size:14.5px}
+.set .s{display:block;font-size:12px;color:var(--mut);margin-top:2px}
+.scan{position:relative;background:#111317;border:1px solid var(--ln);overflow:hidden}
+.scan img{display:block;width:100%;max-height:300px;object-fit:cover}
+.pulse{animation:pl 2.4s ease-in-out infinite}@keyframes pl{50%{fill:#FF8A5C}}
+.load{padding:80px 0;text-align:center;font:500 12px var(--M);color:var(--mut)}
+hr{border:0;border-top:1px solid var(--ln);margin:14px 0}
+textarea{min-height:90px}
+.offl{background:var(--kor3);color:var(--ink);font:500 11.5px var(--M);padding:6px 10px;margin:0 -18px}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+ <div class="therm" id="therm"></div>
+ <div id="note"></div>
+ <main id="view"><p class="load">EŞİK açılıyor…</p></main>
+</div>
+<nav class="tab" id="tab" aria-label="Ana menü"></nav>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <filter id="ink" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5" result="d"/><feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" result="n2"/><feColorMatrix in="n2" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.4 1.75" result="m"/><feComposite in="d" in2="m" operator="in"/></filter>
+</defs></svg>
+<script src="kas.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
